@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeFy — Ad-Free Full Music Streaming & Free Downloads</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0a0a0c;
+      --bg-sidebar: #000000;
+      --bg-surface: #121216;
+      --bg-card: #18181d;
+      --bg-card-hover: #24242c;
+      --bg-elevated: #282830;
+      --text-primary: #ffffff;
+      --text-secondary: #b3b3bc;
+      --text-muted: #7a7a86;
+      --accent: #1db954;
+      --accent-hover: #1ed760;
+      --accent-soft: rgba(29, 185, 84, 0.14);
+      --danger: #f43f5e;
+      --border: rgba(255, 255, 255, 0.08);
+      --player-h: 92px;
+      --sidebar-w: 255px;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+    input { font-family: inherit; color: inherit; }
+
+    /* Layout */
+    .app-shell {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - var(--player-h));
+      overflow: hidden;
+      gap: 8px;
+      padding: 8px 8px 0 8px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: 100%;
+    }
+    .sidebar-box {
+      background: var(--bg-surface);
+      border-radius: var(--radius);
+      padding: 14px 12px;
+      border: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 10px 14px;
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: auto;
+    }
+    .nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.15s, color 0.15s;
+      text-align: left;
+    }
+    .nav-item:hover { color: var(--text-primary); background: rgba(255,255,255,0.05); }
+    .nav-item.active { color: var(--text-primary); background: rgba(255,255,255,0.1); }
+    .nav-item svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+    .library-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .library-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 8px 10px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      transition: background 0.15s, color 0.15s, transform 0.12s;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .icon-btn:active { transform: scale(0.93); }
+
+    .library-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 2px;
+    }
+    .playlist-nav-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: left;
+      transition: background 0.15s;
+    }
+    .playlist-nav-item:hover, .playlist-nav-item.active { background: rgba(255,255,255,0.08); }
+    .pl-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #4338ca, #1db954);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .pl-thumb.liked { background: linear-gradient(135deg, #4f46e5, #c084fc); }
+    .pl-meta { min-width: 0; flex: 1; }
+    .pl-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pl-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Main Viewport */
+    .main-viewport {
+      flex: 1;
+      background: linear-gradient(180deg, #1b1726 0%, var(--bg-surface) 320px);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 22px;
+      background: rgba(18, 18, 22, 0.72);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+    .mobile-menu-btn { display: none; }
+    .nav-arrows { display: flex; gap: 6px; }
+    .nav-arrow {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.55);
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+    }
+    .nav-arrow:hover { color: #fff; background: rgba(0,0,0,0.85); }
+
+    .search-bar {
+      flex: 1;
+      max-width: 460px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-bar svg {
+      position: absolute;
+      left: 14px;
+      width: 17px;
+      height: 17px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-bar input {
+      width: 100%;
+      background: #24242c;
+      border: 1.5px solid transparent;
+      border-radius: 999px;
+      padding: 10px 38px 10px 42px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .search-bar input:focus { border-color: rgba(255,255,255,0.4); background: #2c2c36; }
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      color: var(--text-muted);
+      width: 24px;
+      height: 24px;
+      display: none;
+      place-items: center;
+      border-radius: 50%;
+    }
+    .search-clear.visible { display: grid; }
+    .search-clear:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill-select {
+      background: #22222a;
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+    }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .content-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 24px 36px;
+    }
+
+    /* Local preview tip banner */
+    .deploy-tip {
+      background: linear-gradient(90deg, rgba(29, 185, 84, 0.14), rgba(99, 102, 241, 0.14));
+      border: 1px solid rgba(29, 185, 84, 0.35);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: #e4e4ec;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .deploy-tip.show { display: flex; }
+
+    /* Hero Spotlight (Lana Del Rey) */
+    .hero-banner {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      padding: 28px;
+      margin-bottom: 28px;
+      background: linear-gradient(125deg, #2d1436 0%, #1c1b3a 48%, #0f172a 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .hero-art {
+      width: 156px;
+      height: 156px;
+      border-radius: 14px;
+      object-fit: cover;
+      box-shadow: 0 18px 42px rgba(0,0,0,0.55);
+      flex-shrink: 0;
+      background: #1f1f27;
+    }
+    .hero-info { flex: 1; min-width: 0; }
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #f9a8d4;
+      background: rgba(244, 114, 182, 0.16);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      font-size: clamp(26px, 3.6vw, 42px);
+      font-weight: 900;
+      letter-spacing: -1px;
+      line-height: 1.08;
+      margin-bottom: 8px;
+    }
+    .hero-desc {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.5;
+      max-width: 600px;
+      margin-bottom: 18px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); transform: scale(1.03); }
+    .btn-secondary {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.18); }
+
+    /* Sections & Grids */
+    .section { margin-bottom: 30px; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+    .section-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+    .section-link {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .section-link:hover { color: #fff; text-decoration: underline; }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 16px;
+    }
+    .artist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+      gap: 16px;
+    }
+
+    /* Artist Card */
+    .artist-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.18s, transform 0.18s;
+      border: 1px solid transparent;
+    }
+    .artist-card:hover { background: var(--bg-card-hover); transform: translateY(-3px); border-color: var(--border); }
+    .artist-avatar {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin: 0 auto 12px;
+      display: block;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+      background: #252530;
+    }
+    .artist-name {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .artist-role { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+    /* Media Card (Song / Album) */
+    .media-card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 13px;
+      transition: background 0.18s, transform 0.15s;
+      cursor: pointer;
+      position: relative;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+    }
+    .media-card:hover { background: var(--bg-card-hover); border-color: var(--border); }
+    .card-img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 11px;
+      background: #252530;
+    }
+    .card-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-play-fab {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #000;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.18s, transform 0.18s, background 0.15s;
+    }
+    .media-card:hover .card-play-fab, .media-card.playing .card-play-fab {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .card-play-fab:hover { background: var(--accent-hover); transform: scale(1.06); }
+    .card-dl-fab {
+      position: absolute;
+      left: 8px;
+      top: 8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.72);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transition: opacity 0.18s, background 0.15s;
+    }
+    .media-card:hover .card-dl-fab { opacity: 1; }
+    .card-dl-fab:hover { background: var(--accent); color: #000; }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-footer-meta {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Track List Table */
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .track-row {
+      display: grid;
+      grid-template-columns: 36px minmax(180px, 1.8fr) minmax(110px, 1fr) 62px 124px;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: background 0.14s;
+      cursor: pointer;
+    }
+    .track-row:hover { background: rgba(255,255,255,0.07); }
+    .track-row.active { background: rgba(29, 185, 84, 0.12); }
+    .track-row.active .track-title { color: var(--accent); }
+    .track-num {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .track-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .track-thumb {
+      width: 42px;
+      height: 42px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #252530;
+    }
+    .track-text { min-width: 0; }
+    .track-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-artist {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .track-artist:hover { color: #fff; text-decoration: underline; }
+    .track-album {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .track-dur {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .track-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+    }
+    .liked-heart { color: var(--accent) !important; }
+
+    /* Profile / Album Header */
+    .detail-header {
+      display: flex;
+      align-items: flex-end;
+      gap: 24px;
+      padding: 24px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #27203d 0%, #15151c 100%);
+      border: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .detail-cover {
+      width: 176px;
+      height: 176px;
+      border-radius: 12px;
+      object-fit: cover;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+      flex-shrink: 0;
+      background: #252530;
+    }
+    .detail-cover.round { border-radius: 50%; }
+    .detail-meta { min-width: 0; flex: 1; }
+    .detail-type {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .detail-title {
+      font-size: clamp(26px, 4vw, 46px);
+      font-weight: 900;
+      letter-spacing: -1.2px;
+      line-height: 1.06;
+      margin-bottom: 10px;
+    }
+    .detail-sub {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    /* Chips & Tabs */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #22222b;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+    .chip:hover, .chip.active { background: #fff; color: #000; }
+
+    /* Player Bar */
+    .player-bar {
+      height: var(--player-h);
+      min-height: var(--player-h);
+      background: #09090b;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1fr;
+      align-items: center;
+      padding: 0 18px;
+      gap: 16px;
+      z-index: 40;
+    }
+    .now-playing {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .np-cover {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #1d1d24;
+      flex-shrink: 0;
+    }
+    .np-info { min-width: 0; flex: 1; }
+    .np-title {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .np-artist {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+      cursor: pointer;
+    }
+    .np-artist:hover { color: #fff; text-decoration: underline; }
+
+    .player-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      max-width: 620px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .ctrl-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      transition: color 0.15s, transform 0.12s;
+    }
+    .ctrl-btn:hover { color: #fff; }
+    .ctrl-btn.active { color: var(--accent); }
+    .play-main-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #fff;
+      color: #000;
+      display: grid;
+      place-items: center;
+      transition: transform 0.12s;
+    }
+    .play-main-btn:hover { transform: scale(1.06); }
+
+    .progress-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .time-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 36px;
+      font-variant-numeric: tabular-nums;
+    }
+    .time-label.right { text-align: right; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #34343f;
+      height: 4px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    .seek-slider { flex: 1; }
+    .vol-slider { width: 88px; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .player-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .dl-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(29, 185, 84, 0.3);
+      transition: background 0.15s, color 0.15s;
+    }
+    .dl-pill-btn:hover { background: var(--accent); color: #000; }
+
+    /* Queue Drawer */
+    .queue-drawer {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      bottom: calc(var(--player-h) + 8px);
+      width: 340px;
+      max-width: calc(100vw - 16px);
+      background: #141419;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: -12px 0 36px rgba(0,0,0,0.65);
+      transform: translateX(110%);
+      transition: transform 0.22s ease;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .queue-drawer.open { transform: translateX(0); }
+    .drawer-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+    }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 10px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      place-items: center;
+      z-index: 80;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: #1c1c24;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 14px; }
+    .modal-input {
+      width: 100%;
+      background: #101015;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    .modal-input:focus { border-color: var(--accent); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--player-h) + 18px);
+      transform: translate(-50%, 24px);
+      background: #22222c;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 90;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Skeleton / Empty */
+    .loader-box {
+      padding: 46px 16px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid rgba(255,255,255,0.14);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
+
+    /* Responsive */
+    @media (max-width: 920px) {
+      .sidebar {
+        position: fixed;
+        top: 8px;
+        left: 8px;
+        bottom: calc(var(--player-h) + 8px);
+        z-index: 70;
+        transform: translateX(-115%);
+        transition: transform 0.22s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-menu-btn { display: grid; }
+      .track-row { grid-template-columns: 28px 1fr 54px 104px; }
+      .track-album { display: none; }
+      .status-pill { display: none; }
+      .hero-banner, .detail-header { flex-direction: column; align-items: flex-start; }
+      .hero-art, .detail-cover { width: 132px; height: 132px; }
+      .player-bar { grid-template-columns: 1fr 1.2fr; }
+      .player-right { display: none; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 10px 12px; }
+      .content-scroll { padding: 16px 14px 28px; }
+      .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .artist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .player-bar { grid-template-columns: 1fr; height: 112px; padding: 8px 12px; gap: 6px; }
+      :root { --player-h: 112px; }
+      .np-cover { width: 42px; height: 42px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-box">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+          </div>
+          <span>VibeFy</span>
+          <span class="brand-badge">320k</span>
+        </div>
+        <button class="nav-item active" data-view="home" onclick="navigate('home')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+          Home
+        </button>
+        <button class="nav-item" data-view="search" onclick="navigate('search')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+          Search
+        </button>
+        <button class="nav-item" data-view="artists" onclick="navigate('artists')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Artists
+        </button>
+      </div>
+
+      <div class="sidebar-box library-box">
+        <div class="library-header">
+          <span>Your Library</span>
+          <button class="icon-btn" title="Create Playlist" onclick="openCreatePlaylistModal()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <div class="library-list" id="libraryList"></div>
+      </div>
+    </aside>
+
+    <!-- Main Content Viewport -->
+    <main class="main-viewport">
+      <header class="topbar">
+        <button class="icon-btn mobile-menu-btn" onclick="toggleSidebar()" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div class="nav-arrows">
+          <button class="nav-arrow" onclick="historyBack()" title="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="globalSearchInput" placeholder="Search full songs, albums, Lana Del Rey, Arijit..." autocomplete="off" />
+          <button class="search-clear" id="searchClearBtn" onclick="clearSearch()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="topbar-right">
+          <select id="qualitySelect" class="pill-select" title="Audio Quality">
+            <option value="high">320 kbps HD</option>
+            <option value="medium">160 kbps</option>
+            <option value="low">96 kbps Saver</option>
+          </select>
+          <div class="status-pill" id="engineStatus">
+            <span class="status-dot"></span>
+            <span>Full Songs • Ad-Free</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-scroll" id="mainContent">
+        <div class="deploy-tip" id="deployTip">
+          <span><strong>Local Mode Detected:</strong> Deploy this folder to Netlify (via GitHub) to unlock the server-side full-song proxy and direct one-click downloads without CORS limits.</span>
+          <button class="icon-btn" onclick="this.parentElement.classList.remove('show')">✕</button>
+        </div>
+        <div id="viewRoot"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Persistent Bottom Player Bar -->
+  <footer class="player-bar">
+    <div class="now-playing">
+      <img id="npCover" class="np-cover" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' fill='%231e1e26'/%3E%3Ctext x='40' y='48' text-anchor='middle' fill='%231db954' font-size='28' font-family='sans-serif'%3E%E2%99%AB%3C/text%3E%3C/svg%3E" alt="" />
+      <div class="np-info">
+        <div class="np-title" id="npTitle">Select a song to play</div>
+        <div class="np-artist" id="npArtist" onclick="openCurrentArtist()">Full length • Unlimited skips</div>
+      </div>
+      <button class="icon-btn" id="npLikeBtn" title="Like Song" onclick="toggleLikeCurrent()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
+    </div>
+
+    <div class="player-center">
+      <div class="controls-row">
+        <button class="ctrl-btn" id="shuffleBtn" title="Shuffle" onclick="toggleShuffle()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </button>
+        <button class="ctrl-btn" title="Previous" onclick="playPrev()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+        </button>
+        <button class="play-main-btn" id="playPauseBtn" title="Play / Pause (Space)" onclick="togglePlayPause()">
+          <svg id="playPauseIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="ctrl-btn" title="Next (Unlimited Skips)" onclick="playNext(true)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="repeatBtn" title="Repeat" onclick="cycleRepeat()">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+      </div>
+      <div class="progress-row">
+        <span class="time-label" id="currentTimeLabel">0:00</span>
+        <input type="range" id="seekSlider" class="seek-slider" min="0" max="100" value="0" step="0.1" />
+        <span class="time-label right" id="durationLabel">0:00</span>
+      </div>
+    </div>
+
+    <div class="player-right">
+      <button class="dl-pill-btn" id="npDownloadBtn" title="Download Full Song Free" onclick="downloadCurrentTrack()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download
+      </button>
+      <button class="icon-btn" title="Queue" onclick="toggleQueueDrawer()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </button>
+      <button class="icon-btn" id="muteBtn" title="Mute (M)" onclick="toggleMute()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
+      <input type="range" id="volumeSlider" class="vol-slider" min="0" max="1" step="0.02" value="0.85" />
+    </div>
+  </footer>
+
+  <!-- Queue Drawer -->
+  <aside class="queue-drawer" id="queueDrawer">
+    <div class="drawer-header">
+      <span>Play Queue</span>
+      <button class="icon-btn" onclick="toggleQueueDrawer()">✕</button>
+    </div>
+    <div class="drawer-body" id="queueBody"></div>
+  </aside>
+
+  <!-- Create Playlist Modal -->
+  <div class="modal-backdrop" id="playlistModal">
+    <div class="modal-card">
+      <div class="modal-title">Create New Playlist</div>
+      <input type="text" id="newPlaylistName" class="modal-input" placeholder="e.g., Late Night Lana Vibes" maxlength="50" />
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal('playlistModal')">Cancel</button>
+        <button class="btn-primary" onclick="createPlaylist()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add to Playlist Modal -->
+  <div class="modal-backdrop" id="addToPlaylistModal">
+    <div class="modal-card">
+      <div class="modal-title">Add to Playlist</div>
+      <div id="addToPlaylistChoices" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal('addToPlaylistModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <audio id="audioEngine" preload="metadata"></audio>
+
+  <script>
+    const PROXY_BASE = "/.netlify/functions/music";
+    const FALLBACK_MIRRORS = [
+      "https://saavn.sumit.co/api",
+      "https://saavn.dev/api"
+    ];
+
+    const FEATURED_ARTISTS = [
+      { name: "Lana Del Rey", tag: "Spotlight • Complete Discography", query: "Lana Del Rey" },
+      { name: "Billie Eilish", tag: "Alternative Pop", query: "Billie Eilish" },
+      { name: "Sabrina Carpenter", tag: "Pop Hits", query: "Sabrina Carpenter" },
+      { name: "Arijit Singh", tag: "Bollywood Soul", query: "Arijit Singh" },
+      { name: "Yo Yo Honey Singh", tag: "Desi Hip-Hop", query: "Yo Yo Honey Singh" }
+    ];
+
+    const LANA_STUDIO_ALBUMS = [
+      "Born to Die Lana Del Rey",
+      "Ultraviolence Lana Del Rey",
+      "Honeymoon Lana Del Rey",
+      "Lust for Life Lana Del Rey",
+      "Norman Fucking Rockwell Lana Del Rey",
+      "Chemtrails Over the Country Club Lana Del Rey",
+      "Blue Banisters Lana Del Rey",
+      "Did you know that there's a tunnel under Ocean Blvd Lana Del Rey"
+    ];
+
+    const state = {
+      view: "home",
+      history: [],
+      queue: [],
+      currentIndex: -1,
+      currentTrack: null,
+      isPlaying: false,
+      shuffle: false,
+      repeat: "off", // off | all | one
+      quality: localStorage.getItem("vibefy_quality") || "high",
+      likedSongs: JSON.parse(localStorage.getItem("vibefy_liked") || "[]"),
+      playlists: JSON.parse(localStorage.getItem("vibefy_playlists") || "[]"),
+      recent: JSON.parse(localStorage.getItem("vibefy_recent") || "[]"),
+      followedArtists: JSON.parse(localStorage.getItem("vibefy_followed") || '["Lana Del Rey"]'),
+      cache: new Map(),
+      pendingAddTrack: null,
+      proxyAvailable: location.protocol.startsWith("http") && location.hostname !== "" && !location.hostname.includes("file"),
+      streamRetryStage: 0
+    };
+
+    const audio = document.getElementById("audioEngine");
+    audio.volume = 0.85;
+    document.getElementById("qualitySelect").value = state.quality;
+
+    if (location.protocol === "file:") {
+      document.getElementById("deployTip").classList.add("show");
+    }
+
+    // ---------- Helpers ----------
+    function escHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escJsAttr(str = "") {
+      return String(str)
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function formatTime(sec) {
+      const n = Math.floor(Number(sec) || 0);
+      const m = Math.floor(n / 60);
+      const s = n % 60;
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function saveStorage() {
+      localStorage.setItem("vibefy_liked", JSON.stringify(state.likedSongs));
+      localStorage.setItem("vibefy_playlists", JSON.stringify(state.playlists));
+      localStorage.setItem("vibefy_recent", JSON.stringify(state.recent.slice(0, 20)));
+      localStorage.setItem("vibefy_followed", JSON.stringify(state.followedArtists));
+      localStorage.setItem("vibefy_quality", state.quality);
+    }
+
+    function fallbackImg(name = "V") {
+      const letter = encodeURIComponent((name[0] || "V").toUpperCase());
+      return `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232e1065'/%3E%3Cstop offset='100%25' stop-color='%231db954'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='200' height='200' fill='url(%23g)'/%3E%3Ctext x='100' y='118' text-anchor='middle' fill='white' font-size='76' font-weight='800' font-family='Inter,sans-serif'%3E${letter}%3C/text%3E%3C/svg%3E`;
+    }
+
+    // ---------- API Layer (Netlify Proxy Primary + Direct Mirror Fallback) ----------
+    function normalizeClientMirrorSong(item) {
+      const dl = item.downloadUrl || [];
+      const pick = (q) => (dl.find((d) => String(d.quality || "").includes(q))?.url || "").replace(/^http:\/\//i, "https://");
+      const last = (dl[dl.length - 1]?.url || "").replace(/^http:\/\//i, "https://");
+      const high = pick("320") || last;
+      if (!high) return null;
+      const medium = pick("160") || high;
+      const low = pick("96") || medium;
+      const imgs = item.image || [];
+      const img = (imgs[imgs.length - 1]?.url || "").replace(/^http:\/\//i, "https://");
+      const artist = item.artists?.primary?.map((a) => a.name).join(", ") || item.primaryArtists || "Unknown Artist";
+      return {
+        id: String(item.id),
+        title: item.name || item.title || "Untitled",
+        artist,
+        album: item.album?.name || "Single",
+        albumId: String(item.album?.id || ""),
+        year: String(item.year || ""),
+        duration: Number(item.duration || 0),
+        image: img,
+        urls: { low, medium, high },
+        audioUrl: high,
+        source: "Mirror Direct"
+      };
+    }
+
+    async function apiFetch(action, params = {}) {
+      const key = action + ":" + JSON.stringify(params);
+      if (state.cache.has(key)) return state.cache.get(key);
+
+      const qs = new URLSearchParams({ action, ...params }).toString();
+
+      // 1) Try Netlify Function Proxy first
+      if (state.proxyAvailable) {
+        try {
+          const res = await fetch(`${PROXY_BASE}?${qs}`);
+          const contentType = res.headers.get("content-type") || "";
+          if (res.ok && contentType.includes("application/json")) {
+            const data = await res.json();
+            if (!data.error) {
+              state.cache.set(key, data);
+              return data;
+            }
+          }
+        } catch {
+          // fall through to client mirror fallback
+        }
+      }
+
+      // 2) Client-side mirror fallback (for local file preview or if proxy is unreachable)
+      for (const base of FALLBACK_MIRRORS) {
+        try {
+          if (action === "search") {
+            const r = await fetch(`${base}/search/songs?query=${encodeURIComponent(params.q)}&limit=${params.limit || 25}&page=${params.page || 1}`);
+            const j = await r.json();
+            const songs = (j?.data?.results || []).map(normalizeClientMirrorSong).filter(Boolean);
+            if (songs.length) {
+              const out = { songs };
+              state.cache.set(key, out);
+              return out;
+            }
+          } else if (action === "albums") {
+            const r = await fetch(`${base}/search/albums?query=${encodeURIComponent(params.q)}&limit=${params.limit || 15}`);
+            const j = await r.json();
+            const albums = (j?.data?.results || []).map((a) => ({
+              id: String(a.id),
+              title: a.name || a.title,
+              artist: a.artists?.primary?.map((x) => x.name).join(", ") || a.artist || "",
+              year: String(a.year || ""),
+              songCount: Number(a.songCount || 0),
+              image: (a.image?.[a.image.length - 1]?.url || "").replace(/^http:\/\//i, "https://")
+            }));
+            if (albums.length) {
+              const out = { albums };
+              state.cache.set(key, out);
+              return out;
+            }
+          } else if (action === "album") {
+            const r = await fetch(`${base}/albums?id=${encodeURIComponent(params.id)}`);
+            const j = await r.json();
+            const d = j?.data;
+            if (d) {
+              const out = {
+                album: {
+                  id: String(d.id),
+                  title: d.name,
+                  artist: d.artists?.primary?.map((x) => x.name).join(", ") || "",
+                  year: String(d.year || ""),
+                  image: (d.image?.[d.image.length - 1]?.url || "").replace(/^http:\/\//i, "https://"),
+                  songs: (d.songs || []).map(normalizeClientMirrorSong).filter(Boolean)
+                }
+              };
+              state.cache.set(key, out);
+              return out;
+            }
+          } else if (action === "artist") {
+            const [sr, ar] = await Promise.all([
+              fetch(`${base}/search/songs?query=${encodeURIComponent(params.q)}&limit=${params.limit || 35}`).then((x) => x.json()),
+              fetch(`${base}/search/albums?query=${encodeURIComponent(params.q)}&limit=20`).then((x) => x.json())
+            ]);
+            const songs = (sr?.data?.results || []).map(normalizeClientMirrorSong).filter(Boolean);
+            const albums = (ar?.data?.results || []).map((a) => ({
+              id: String(a.id),
+              title: a.name || a.title,
+              artist: a.artists?.primary?.map((x) => x.name).join(", ") || params.q,
+              year: String(a.year || ""),
+              songCount: Number(a.songCount || 0),
+              image: (a.image?.[a.image.length - 1]?.url || "").replace(/^http:\/\//i, "https://")
+            }));
+            if (songs.length || albums.length) {
+              const out = {
+                artist: { name: params.q, image: songs[0]?.image || albums[0]?.image || "", isVerified: true },
+                songs,
+                albums
+              };
+              state.cache.set(key, out);
+              return out;
+            }
+          }
+        } catch {
+          // try next mirror
+        }
+      }
+      return { songs: [], albums: [] };
+    }
+
+    // ---------- Audio Playback Engine ----------
+    function getBestAudioUrl(track) {
+      if (!track) return "";
+      const urls = track.urls || {};
+      if (state.quality === "high") return urls.high || urls.medium || urls.low || track.audioUrl || "";
+      if (state.quality === "medium") return urls.medium || urls.high || urls.low || track.audioUrl || "";
+      return urls.low || urls.medium || urls.high || track.audioUrl || "";
+    }
+
+    function playTrackList(tracks, startIndex = 0) {
+      if (!tracks || !tracks.length) return;
+      state.queue = tracks.slice();
+      state.currentIndex = Math.max(0, Math.min(startIndex, tracks.length - 1));
+      loadAndPlayCurrent();
+    }
+
+    function loadAndPlayCurrent() {
+      const track = state.queue[state.currentIndex];
+      if (!track) return;
+      state.currentTrack = track;
+      state.streamRetryStage = 0;
+
+      const src = getBestAudioUrl(track);
+      if (!src) {
+        showToast("No playable stream found for this track.");
+        return;
+      }
+
+      audio.src = src;
+      audio.play().then(() => {
+        state.isPlaying = true;
+        updatePlayerUI();
+      }).catch(() => {
+        // retry via Netlify stream proxy if direct URL fails
+        retryAudioStream();
+      });
+
+      // Add to recently played
+      state.recent = [track, ...state.recent.filter((t) => t.id !== track.id)].slice(0, 20);
+      saveStorage();
+      updatePlayerUI();
+      renderQueue();
+      highlightActiveRows();
+    }
+
+    function retryAudioStream() {
+      const track = state.currentTrack;
+      if (!track) return;
+      state.streamRetryStage += 1;
+      if (state.streamRetryStage === 1 && track.urls?.medium && audio.src !== track.urls.medium) {
+        audio.src = track.urls.medium;
+        audio.play().catch(() => {});
+      } else if (state.streamRetryStage === 2 && state.proxyAvailable) {
+        const rawUrl = track.urls?.high || track.audioUrl;
+        audio.src = `${PROXY_BASE}?action=stream&url=${encodeURIComponent(rawUrl)}`;
+        audio.play().catch(() => {});
+      } else {
+        showToast("Stream unavailable — skipping to next track");
+        setTimeout(() => playNext(true), 600);
+      }
+    }
+
+    audio.addEventListener("error", () => {
+      if (state.currentTrack) retryAudioStream();
+    });
+
+    audio.addEventListener("play", () => {
+      state.isPlaying = true;
+      updatePlayIcon();
+    });
+
+    audio.addEventListener("pause", () => {
+      state.isPlaying = false;
+      updatePlayIcon();
+    });
+
+    audio.addEventListener("timeupdate", () => {
+      const cur = audio.currentTime || 0;
+      const dur = audio.duration || state.currentTrack?.duration || 0;
+      document.getElementById("currentTimeLabel").textContent = formatTime(cur);
+      document.getElementById("durationLabel").textContent = formatTime(dur);
+      if (dur > 0) {
+        document.getElementById("seekSlider").value = ((cur / dur) * 100).toFixed(2);
+      }
+    });
+
+    audio.addEventListener("ended", () => {
+      if (state.repeat === "one") {
+        audio.currentTime = 0;
+        audio.play();
+      } else {
+        playNext(false);
+      }
+    });
+
+    document.getElementById("seekSlider").addEventListener("input", (e) => {
+      const dur = audio.duration || 0;
+      if (dur > 0) {
+        audio.currentTime = (Number(e.target.value) / 100) * dur;
+      }
+    });
+
+    document.getElementById("volumeSlider").addEventListener("input", (e) => {
+      audio.volume = Number(e.target.value);
+      audio.muted = audio.volume === 0;
+    });
+
+    document.getElementById("qualitySelect").addEventListener("change", (e) => {
+      state.quality = e.target.value;
+      saveStorage();
+      showToast(`Audio quality set to ${e.target.options[e.target.selectedIndex].text}`);
+      if (state.currentTrack) {
+        const curTime = audio.currentTime || 0;
+        const wasPlaying = !audio.paused;
+        audio.src = getBestAudioUrl(state.currentTrack);
+        audio.currentTime = curTime;
+        if (wasPlaying) audio.play().catch(() => {});
+      }
+    });
+
+    function togglePlayPause() {
+      if (!state.currentTrack) {
+        if (state.recent.length) playTrackList(state.recent, 0);
+        return;
+      }
+      if (audio.paused) audio.play().catch(() => {});
+      else audio.pause();
+    }
+
+    function playNext(manual) {
+      if (!state.queue.length) return;
+      if (state.shuffle && state.queue.length > 1) {
+        let nextIdx = state.currentIndex;
+        while (nextIdx === state.currentIndex) {
+          nextIdx = Math.floor(Math.random() * state.queue.length);
+        }
+        state.currentIndex = nextIdx;
+        loadAndPlayCurrent();
+        return;
+      }
+      if (state.currentIndex + 1 < state.queue.length) {
+        state.currentIndex += 1;
+        loadAndPlayCurrent();
+      } else if (state.repeat === "all" || manual) {
+        state.currentIndex = 0;
+        loadAndPlayCurrent();
+      }
+    }
+
+    function playPrev() {
+      if (!state.queue.length) return;
+      if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+        return;
+      }
+      state.currentIndex = state.currentIndex > 0 ? state.currentIndex - 1 : state.queue.length - 1;
+      loadAndPlayCurrent();
+    }
+
+    function toggleShuffle() {
+      state.shuffle = !state.shuffle;
+      document.getElementById("shuffleBtn").classList.toggle("active", state.shuffle);
+      showToast(state.shuffle ? "Shuffle ON" : "Shuffle OFF");
+    }
+
+    function cycleRepeat() {
+      const order = ["off", "all", "one"];
+      state.repeat = order[(order.indexOf(state.repeat) + 1) % order.length];
+      const btn = document.getElementById("repeatBtn");
+      btn.classList.toggle("active", state.repeat !== "off");
+      showToast(`Repeat: ${state.repeat.toUpperCase()}`);
+    }
+
+    function toggleMute() {
+      audio.muted = !audio.muted;
+      showToast(audio.muted ? "Muted" : "Unmuted");
+    }
+
+    function updatePlayIcon() {
+      const icon = document.getElementById("playPauseIcon");
+      icon.innerHTML = state.isPlaying
+        ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+        : '<path d="M8 5v14l11-7z"/>';
+    }
+
+    function updatePlayerUI() {
+      const t = state.currentTrack;
+      if (!t) return;
+      document.getElementById("npCover").src = t.image || fallbackImg(t.title);
+      document.getElementById("npTitle").textContent = t.title;
+      document.getElementById("npArtist").textContent = t.artist;
+      document.getElementById("durationLabel").textContent = formatTime(t.duration);
+      const isLiked = state.likedSongs.some((s) => s.id === t.id);
+      const likeBtn = document.getElementById("npLikeBtn");
+      likeBtn.classList.toggle("liked-heart", isLiked);
+      likeBtn.querySelector("svg").setAttribute("fill", isLiked ? "currentColor" : "none");
+      updatePlayIcon();
+    }
+
+    function highlightActiveRows() {
+      const curId = state.currentTrack?.id;
+      document.querySelectorAll(".track-row").forEach((el) => {
+        el.classList.toggle("active", el.dataset.id === curId);
+      });
+    }
+
+    // ---------- Free Full-Song Download Engine ----------
+    async function downloadTrack(track) {
+      if (!track) return;
+      const targetUrl = getBestAudioUrl(track);
+      if (!targetUrl) {
+        showToast("Download URL unavailable");
+        return;
+      }
+      const cleanName = `${track.title} - ${track.artist}`.replace(/[\\/:*?"<>|]/g, "").slice(0, 90);
+      showToast(`Downloading full track: ${track.title}...`);
+
+      // Primary: Real one-click attachment download via Netlify Function Proxy
+      if (state.proxyAvailable) {
+        const proxyDownloadUrl = `${PROXY_BASE}?action=download&url=${encodeURIComponent(targetUrl)}&name=${encodeURIComponent(cleanName)}`;
+        const a = document.createElement("a");
+        a.href = proxyDownloadUrl;
+        a.download = `${cleanName}.m4a`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+
+      // Fallback when opened locally via file://
+      try {
+        const res = await fetch(targetUrl);
+        if (!res.ok) throw new Error("CORS blocked");
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = `${cleanName}.m4a`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 8000);
+      } catch {
+        window.open(targetUrl, "_blank", "noopener");
+        showToast("Opened audio in new tab — deploy on Netlify for 1-click download!");
+      }
+    }
+
+    function downloadCurrentTrack() {
+      if (!state.currentTrack) return showToast("Play a song first to download");
+      downloadTrack(state.currentTrack);
+    }
+
+    // ---------- Likes & Playlists ----------
+    function toggleLikeTrack(track) {
+      if (!track) return;
+      const idx = state.likedSongs.findIndex((s) => s.id === track.id);
+      if (idx >= 0) {
+        state.likedSongs.splice(idx, 1);
+        showToast("Removed from Liked Songs");
+      } else {
+        state.likedSongs.unshift(track);
+        showToast(`Liked "${track.title}"`);
+      }
+      saveStorage();
+      renderSidebarLibrary();
+      updatePlayerUI();
+      if (state.view === "liked") renderLikedView();
+    }
+
+    function toggleLikeCurrent() {
+      if (state.currentTrack) toggleLikeTrack(state.currentTrack);
+    }
+
+    function openCreatePlaylistModal() {
+      document.getElementById("newPlaylistName").value = "";
+      document.getElementById("playlistModal").classList.add("open");
+      setTimeout(() => document.getElementById("newPlaylistName").focus(), 50);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function createPlaylist() {
+      const name = document.getElementById("newPlaylistName").value.trim();
+      if (!name) return showToast("Enter a playlist name");
+      const pl = { id: "pl_" + Date.now(), name, songs: [] };
+      state.playlists.unshift(pl);
+      saveStorage();
+      renderSidebarLibrary();
+      closeModal("playlistModal");
+      showToast(`Created playlist "${name}"`);
+    }
+
+    function openAddToPlaylist(track) {
+      state.pendingAddTrack = track;
+      const box = document.getElementById("addToPlaylistChoices");
+      if (!state.playlists.length) {
+        box.innerHTML = `<p style="color:var(--text-secondary);font-size:13px;">No playlists yet. Create one first!</p>
+          <button class="btn-primary" onclick="closeModal('addToPlaylistModal');openCreatePlaylistModal()">+ Create Playlist</button>`;
+      } else {
+        box.innerHTML = state.playlists.map((pl) => `
+          <button class="btn-secondary" style="justify-content:space-between;width:100%" onclick="addPendingToPlaylist('${pl.id}')">
+            <span>${escHtml(pl.name)}</span>
+            <span style="color:var(--text-muted);font-size:12px;">${pl.songs.length} songs</span>
+          </button>
+        `).join("");
+      }
+      document.getElementById("addToPlaylistModal").classList.add("open");
+    }
+
+    function addPendingToPlaylist(plId) {
+      const pl = state.playlists.find((p) => p.id === plId);
+      const t = state.pendingAddTrack;
+      if (!pl || !t) return;
+      if (!pl.songs.some((s) => s.id === t.id)) {
+        pl.songs.push(t);
+        saveStorage();
+        renderSidebarLibrary();
+        showToast(`Added to "${pl.name}"`);
+      } else {
+        showToast("Already in this playlist");
+      }
+      closeModal("addToPlaylistModal");
+    }
+
+    function deletePlaylist(plId) {
+      state.playlists = state.playlists.filter((p) => p.id !== plId);
+      saveStorage();
+      renderSidebarLibrary();
+      navigate("home");
+      showToast("Playlist deleted");
+    }
+
+    function renderSidebarLibrary() {
+      const list = document.getElementById("libraryList");
+      let html = `
+        <button class="playlist-nav-item ${state.view === "liked" ? "active" : ""}" onclick="navigate('liked')">
+          <div class="pl-thumb liked">♥</div>
+          <div class="pl-meta">
+            <div class="pl-name">Liked Songs</div>
+            <div class="pl-sub">${state.likedSongs.length} full tracks</div>
+          </div>
+        </button>
+      `;
+      state.playlists.forEach((pl) => {
+        html += `
+          <button class="playlist-nav-item" onclick="openPlaylistView('${pl.id}')">
+            <div class="pl-thumb">${escHtml(pl.name[0]?.toUpperCase() || "P")}</div>
+            <div class="pl-meta">
+              <div class="pl-name">${escHtml(pl.name)}</div>
+              <div class="pl-sub">${pl.songs.length} songs</div>
+            </div>
+          </button>
+        `;
+      });
+      list.innerHTML = html;
+    }
+
+    // ---------- Reusable UI Renderers ----------
+    window._trackStore = {};
+    function registerTracks(tracks) {
+      const listId = "list_" + Math.random().toString(36).slice(2, 9);
+      window._trackStore[listId] = tracks;
+      return listId;
+    }
+
+    function renderSongCards(tracks) {
+      const listId = registerTracks(tracks);
+      return `<div class="card-grid">${tracks.map((t, i) => `
+        <div class="media-card ${state.currentTrack?.id === t.id ? "playing" : ""}" onclick="playTrackList(window._trackStore['${listId}'], ${i})">
+          <div class="card-img-wrap">
+            <img class="card-img" loading="lazy" src="${escHtml(t.image || fallbackImg(t.title))}" onerror="this.onerror=null;this.src='${fallbackImg(t.title)}'" alt="" />
+            <button class="card-dl-fab" title="Download Full Track" onclick="event.stopPropagation(); downloadTrack(window._trackStore['${listId}'][${i}])">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button class="card-play-fab" title="Play Full Track">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+          </div>
+          <div class="card-title">${escHtml(t.title)}</div>
+          <div class="card-sub">${escHtml(t.artist)}</div>
+          <div class="card-footer-meta">
+            <span>${formatTime(t.duration)}</span>
+            <span>${escHtml(t.year || "Full")}</span>
+          </div>
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function renderAlbumCards(albums) {
+      return `<div class="card-grid">${albums.map((a) => `
+        <div class="media-card" onclick="openAlbumView('${escJsAttr(a.id)}')">
+          <div class="card-img-wrap">
+            <img class="card-img" loading="lazy" src="${escHtml(a.image || fallbackImg(a.title))}" onerror="this.onerror=null;this.src='${fallbackImg(a.title)}'" alt="" />
+            <button class="card-play-fab" title="Open Album">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+          </div>
+          <div class="card-title">${escHtml(a.title)}</div>
+          <div class="card-sub">${escHtml(a.artist || "Album")}</div>
+          <div class="card-footer-meta">
+            <span>${a.year ? escHtml(a.year) : "Album"}</span>
+            <span>${a.songCount ? a.songCount + " tracks" : "Open"}</span>
+          </div>
+        </div>
+      `).join("")}</div>`;
+    }
+
+    function renderTrackRows(tracks, playlistId = null) {
+      const listId = registerTracks(tracks);
+      return `<div class="track-list">${tracks.map((t, i) => {
+        const liked = state.likedSongs.some((s) => s.id === t.id);
+        const primaryArtist = (t.artist || "").split(",")[0].trim();
+        return `
+          <div class="track-row ${state.currentTrack?.id === t.id ? "active" : ""}" data-id="${escHtml(t.id)}" onclick="playTrackList(window._trackStore['${listId}'], ${i})">
+            <div class="track-num">${i + 1}</div>
+            <div class="track-main">
+              <img class="track-thumb" loading="lazy" src="${escHtml(t.image || fallbackImg(t.title))}" onerror="this.onerror=null;this.src='${fallbackImg(t.title)}'" alt="" />
+              <div class="track-text">
+                <div class="track-title">${escHtml(t.title)}</div>
+                <div class="track-artist" onclick="event.stopPropagation(); openArtistView('${escJsAttr(primaryArtist)}')">${escHtml(t.artist)}</div>
+              </div>
+            </div>
+            <div class="track-album">${escHtml(t.album || "Single")}</div>
+            <div class="track-dur">${formatTime(t.duration)}</div>
+            <div class="track-actions" onclick="event.stopPropagation()">
+              <button class="icon-btn ${liked ? "liked-heart" : ""}" title="Like" onclick="toggleLikeTrack(window._trackStore['${listId}'][${i}]); this.classList.toggle('liked-heart')">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="${liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </button>
+              <button class="icon-btn" title="Add to Playlist" onclick="openAddToPlaylist(window._trackStore['${listId}'][${i}])">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <button class="icon-btn" title="Download Full Song" onclick="downloadTrack(window._trackStore['${listId}'][${i}])">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>
+              ${playlistId ? `<button class="icon-btn" title="Remove" onclick="removeFromPlaylist('${escJsAttr(playlistId)}','${escJsAttr(t.id)}')">✕</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    }
+
+    function removeFromPlaylist(plId, songId) {
+      const pl = state.playlists.find((p) => p.id === plId);
+      if (!pl) return;
+      pl.songs = pl.songs.filter((s) => s.id !== songId);
+      saveStorage();
+      renderSidebarLibrary();
+      openPlaylistView(plId);
+    }
+
+    // ---------- Navigation & Views ----------
+    function setActiveNav(view) {
+      document.querySelectorAll(".nav-item").forEach((el) => {
+        el.classList.toggle("active", el.dataset.view === view);
+      });
+    }
+
+    function navigate(view, pushHistory = true) {
+      if (pushHistory && state.view !== view) state.history.push(state.view);
+      state.view = view;
+      setActiveNav(view);
+      renderSidebarLibrary();
+      closeMobileSidebar();
+      document.getElementById("mainContent").scrollTop = 0;
+
+      if (view === "home") renderHomeView();
+      else if (view === "search") renderSearchView();
+      else if (view === "artists") renderArtistsDirectoryView();
+      else if (view === "liked") renderLikedView();
+    }
+
+    function historyBack() {
+      const prev = state.history.pop();
+      if (prev) navigate(prev, false);
+      else navigate("home", false);
+    }
+
+    function setLoading(text = "Loading full tracks...") {
+      document.getElementById("viewRoot").innerHTML = `
+        <div class="loader-box">
+          <div class="spinner"></div>
+          <div>${escHtml(text)}</div>
+        </div>
+      `;
+    }
+
+    async function renderHomeView() {
+      setLoading("Loading Lana Del Rey, Featured Artists & Full Tracks...");
+      const [lanaData, arijitData, billieData, honeyData] = await Promise.all([
+        apiFetch("artist", { q: "Lana Del Rey", limit: 16 }),
+        apiFetch("search", { q: "Arijit Singh hits", limit: 10 }),
+        apiFetch("search", { q: "Billie Eilish", limit: 10 }),
+        apiFetch("search", { q: "Yo Yo Honey Singh", limit: 10 })
+      ]);
+
+      const lanaHeroImg = lanaData?.artist?.image || lanaData?.songs?.[0]?.image || fallbackImg("L");
+      const lanaTracks = lanaData?.songs || [];
+      const lanaListId = registerTracks(lanaTracks);
+
+      // Build artist portraits from fetched data
+      const artistCards = await Promise.all(FEATURED_ARTISTS.map(async (fa) => {
+        const res = fa.name === "Lana Del Rey" ? lanaData : await apiFetch("search", { q: fa.query, limit: 3 });
+        const img = res?.artist?.image || res?.songs?.[0]?.image || fallbackImg(fa.name);
+        return { ...fa, image: img };
+      }));
+
+      let html = `
+        <section class="hero-banner">
+          <img class="hero-art" src="${escHtml(lanaHeroImg)}" onerror="this.onerror=null;this.src='${fallbackImg("L")}'" alt="Lana Del Rey" />
+          <div class="hero-info">
+            <div class="hero-tag">★ Artist Spotlight • Full Discography</div>
+            <h1 class="hero-title">Lana Del Rey</h1>
+            <p class="hero-desc">Stream every full-length Lana Del Rey track &amp; studio album in 320kbps HD — zero ads, unlimited skips, and instant free downloads.</p>
+            <div class="hero-actions">
+              <button class="btn-primary" onclick="playTrackList(window._trackStore['${lanaListId}'], 0)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                Play Lana Del Rey
+              </button>
+              <button class="btn-secondary" onclick="openArtistView('Lana Del Rey')">
+                All Songs &amp; Albums →
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h2 class="section-title">Featured Artists</h2>
+            <button class="section-link" onclick="navigate('artists')">Browse All Artists</button>
+          </div>
+          <div class="artist-grid">
+            ${artistCards.map((a) => `
+              <div class="artist-card" onclick="openArtistView('${escJsAttr(a.name)}')">
+                <img class="artist-avatar" src="${escHtml(a.image)}" onerror="this.onerror=null;this.src='${fallbackImg(a.name)}'" alt="${escHtml(a.name)}" />
+                <div class="artist-name">${escHtml(a.name)}</div>
+                <div class="artist-role">${escHtml(a.tag)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      `;
+
+      if (state.recent.length) {
+        html += `
+          <section class="section">
+            <div class="section-header">
+              <h2 class="section-title">Recently Played</h2>
+            </div>
+            ${renderSongCards(state.recent.slice(0, 6))}
+          </section>
+        `;
+      }
+
+      if (lanaTracks.length) {
+        html += `
+          <section class="section">
+            <div class="section-header">
+              <h2 class="section-title">Lana Del Rey Essentials (Full Tracks)</h2>
+              <button class="section-link" onclick="openArtistView('Lana Del Rey')">Full Discography</button>
+            </div>
+            ${renderSongCards(lanaTracks.slice(0, 10))}
+          </section>
+        `;
+      }
+
+      if (arijitData?.songs?.length) {
+        html += `
+          <section class="section">
+            <div class="section-header">
+              <h2 class="section-title">Arijit Singh Hits</h2>
+              <button class="section-link" onclick="openArtistView('Arijit Singh')">See All</button>
+            </div>
+            ${renderSongCards(arijitData.songs.slice(0, 10))}
+          </section>
+        `;
+      }
+
+      if (billieData?.songs?.length) {
+        html += `
+          <section class="section">
+            <div class="section-header">
+              <h2 class="section-title">Billie Eilish &amp; Global Pop</h2>
+              <button class="section-link" onclick="openArtistView('Billie Eilish')">See All</button>
+            </div>
+            ${renderSongCards(billieData.songs.slice(0, 10))}
+          </section>
+        `;
+      }
+
+      if (honeyData?.songs?.length) {
+        html += `
+          <section class="section">
+            <div class="section-header">
+              <h2 class="section-title">Yo Yo Honey Singh</h2>
+              <button class="section-link" onclick="openArtistView('Yo Yo Honey Singh')">See All</button>
+            </div>
+            ${renderSongCards(honeyData.songs.slice(0, 10))}
+          </section>
+        `;
+      }
+
+      document.getElementById("viewRoot").innerHTML = html;
+    }
+
+    async function renderArtistsDirectoryView() {
+      setLoading("Loading Artists Directory...");
+      const cards = await Promise.all(FEATURED_ARTISTS.map(async (fa) => {
+        const res = await apiFetch("search", { q: fa.query, limit: 2 });
+        return { ...fa, image: res?.songs?.[0]?.image || fallbackImg(fa.name) };
+      }));
+
+      const extraPopular = ["The Weeknd", "Taylor Swift", "Pritam", "Diljit Dosanjh", "King", "AP Dhillon", "Arctic Monkeys", "Cigarettes After Sex"];
+
+      document.getElementById("viewRoot").innerHTML = `
+        <section class="section">
+          <div class="section-header">
+            <h2 class="section-title">Find Any Artist</h2>
+          </div>
+          <div style="display:flex;gap:10px;max-width:520px;margin-bottom:20px;">
+            <input id="artistFinderInput" class="modal-input" style="margin:0;flex:1" placeholder="Type any artist name (e.g., Lana Del Rey, The Weeknd, King)..." />
+            <button class="btn-primary" onclick="const v=document.getElementById('artistFinderInput').value.trim(); if(v) openArtistView(v)">Open</button>
+          </div>
+          <div class="chip-row">
+            ${extraPopular.map((name) => `<button class="chip" onclick="openArtistView('${escJsAttr(name)}')">${escHtml(name)}</button>`).join("")}
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <h2 class="section-title">Your Featured Artists</h2>
+          </div>
+          <div class="artist-grid">
+            ${cards.map((a) => `
+              <div class="artist-card" onclick="openArtistView('${escJsAttr(a.name)}')">
+                <img class="artist-avatar" src="${escHtml(a.image)}" onerror="this.onerror=null;this.src='${fallbackImg(a.name)}'" alt="${escHtml(a.name)}" />
+                <div class="artist-name">${escHtml(a.name)}</div>
+                <div class="artist-role">${escHtml(a.tag)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      `;
+
+      document.getElementById("artistFinderInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && e.target.value.trim()) openArtistView(e.target.value.trim());
+      });
+    }
+
+    async function openArtistView(artistName) {
+      if (!artistName) return;
+      state.history.push(state.view);
+      state.view = "artist";
+      setActiveNav("artists");
+      closeMobileSidebar();
+      document.getElementById("mainContent").scrollTop = 0;
+      setLoading(`Loading ${artistName}'s complete songs & studio albums...`);
+
+      const data = await apiFetch("artist", { q: artistName, limit: 45 });
+      const artist = data?.artist || { name: artistName };
+      let songs = data?.songs || [];
+      let albums = data?.albums || [];
+
+      // Special enrichment for Lana Del Rey so all 8 iconic studio albums are easily accessible
+      if (artistName.toLowerCase().includes("lana del rey")) {
+        const extraAlbumRes = await Promise.all(
+          LANA_STUDIO_ALBUMS.map((q) => apiFetch("albums", { q, limit: 2 }))
+        );
+        const seenAlbumIds = new Set(albums.map((a) => a.id));
+        extraAlbumRes.forEach((r) => {
+          const first = r?.albums?.[0];
+          if (first && !seenAlbumIds.has(first.id)) {
+            seenAlbumIds.add(first.id);
+            albums.unshift(first);
+          }
+        });
+      }
+
+      const isFollowing = state.followedArtists.includes(artist.name);
+      const listId = registerTracks(songs);
+
+      document.getElementById("viewRoot").innerHTML = `
+        <section class="detail-header">
+          <img class="detail-cover round" src="${escHtml(artist.image || songs[0]?.image || fallbackImg(artist.name))}" onerror="this.onerror=null;this.src='${fallbackImg(artist.name)}'" alt="${escHtml(artist.name)}" />
+          <div class="detail-meta">
+            <div class="detail-type">✓ Verified Artist • Full Discography</div>
+            <h1 class="detail-title">${escHtml(artist.name)}</h1>
+            <div class="detail-sub">${songs.length} full tracks loaded • ${albums.length} albums • 320kbps Free Download</div>
+            <div class="hero-actions">
+              ${songs.length ? `<button class="btn-primary" onclick="playTrackList(window._trackStore['${listId}'], 0)">▶ Play All</button>` : ""}
+              <button class="btn-secondary" id="followArtistBtn" onclick="toggleFollowArtist('${escJsAttr(artist.name)}')">
+                ${isFollowing ? "✓ Following" : "+ Follow"}
+              </button>
+              <button class="btn-secondary" onclick="loadMoreArtistSongs('${escJsAttr(artist.name)}')">+ Load More Songs</button>
+            </div>
+          </div>
+        </section>
+
+        ${albums.length ? `
+          <section class="section">
+            <div class="section-header">
+              <h2 class="section-title">Studio Albums &amp; Releases</h2>
+            </div>
+            ${renderAlbumCards(albums)}
+          </section>
+        ` : ""}
+
+        <section class="section" id="artistSongsSection">
+          <div class="section-header">
+            <h2 class="section-title">Popular Full Songs</h2>
+          </div>
+          ${songs.length ? renderTrackRows(songs) : '<p style="color:var(--text-secondary)">No tracks found for this artist.</p>'}
+        </section>
+      `;
+    }
+
+    async function loadMoreArtistSongs(artistName) {
+      showToast(`Loading more ${artistName} tracks...`);
+      const more = await apiFetch("search", { q: artistName, limit: 40, page: 2 });
+      const sec = document.getElementById("artistSongsSection");
+      if (more?.songs?.length && sec) {
+        sec.insertAdjacentHTML("beforeend", `
+          <h3 style="margin:22px 0 10px;font-size:16px;color:var(--text-secondary);">More Tracks</h3>
+          ${renderTrackRows(more.songs)}
+        `);
+        showToast(`Loaded ${more.songs.length} more full tracks`);
+      } else {
+        showToast("No more tracks available");
+      }
+    }
+
+    function toggleFollowArtist(name) {
+      const idx = state.followedArtists.indexOf(name);
+      if (idx >= 0) state.followedArtists.splice(idx, 1);
+      else state.followedArtists.push(name);
+      saveStorage();
+      const btn = document.getElementById("followArtistBtn");
+      if (btn) btn.textContent = idx >= 0 ? "+ Follow" : "✓ Following";
+      showToast(idx >= 0 ? `Unfollowed ${name}` : `Following ${name}`);
+    }
+
+    async function openAlbumView(albumId) {
+      if (!albumId) return;
+      state.history.push(state.view);
+      state.view = "album";
+      closeMobileSidebar();
+      document.getElementById("mainContent").scrollTop = 0;
+      setLoading("Loading full album tracklist...");
+
+      const res = await apiFetch("album", { id: albumId });
+      const album = res?.album;
+      if (!album) {
+        document.getElementById("viewRoot").innerHTML = `<div class="loader-box">Could not load this album. Please try another.</div>`;
+        return;
+      }
+
+      const listId = registerTracks(album.songs || []);
+      document.getElementById("viewRoot").innerHTML = `
+        <section class="detail-header">
+          <img class="detail-cover" src="${escHtml(album.image || fallbackImg(album.title))}" onerror="this.onerror=null;this.src='${fallbackImg(album.title)}'" alt="${escHtml(album.title)}" />
+          <div class="detail-meta">
+            <div class="detail-type">Album • ${escHtml(album.year || "Full Release")}</div>
+            <h1 class="detail-title">${escHtml(album.title)}</h1>
+            <div class="detail-sub">${escHtml(album.artist)} • ${(album.songs || []).length} full tracks</div>
+            <div class="hero-actions">
+              <button class="btn-primary" onclick="playTrackList(window._trackStore['${listId}'], 0)">▶ Play Album</button>
+              <button class="btn-secondary" onclick="openArtistView('${escJsAttr((album.artist || '').split(',')[0].trim())}')">View Artist</button>
+            </div>
+          </div>
+        </section>
+        <section class="section">
+          ${renderTrackRows(album.songs || [])}
+        </section>
+      `;
+    }
+
+    let searchDebounce = null;
+    const searchInput = document.getElementById("globalSearchInput");
+    const searchClearBtn = document.getElementById("searchClearBtn");
+
+    searchInput.addEventListener("input", (e) => {
+      const q = e.target.value.trim();
+      searchClearBtn.classList.toggle("visible", q.length > 0);
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => {
+        if (q.length >= 2) runSearch(q);
+      }, 360);
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && searchInput.value.trim()) {
+        clearTimeout(searchDebounce);
+        runSearch(searchInput.value.trim());
+      }
+    });
+
+    function clearSearch() {
+      searchInput.value = "";
+      searchClearBtn.classList.remove("visible");
+      searchInput.focus();
+      renderSearchView();
+    }
+
+    function renderSearchView() {
+      const quickQueries = ["Lana Del Rey", "Billie Eilish", "Sabrina Carpenter", "Arijit Singh", "Yo Yo Honey Singh", "White Mustang", "Cinnamon Girl", "Bollywood Romantic", "Punjabi Hits", "English Pop"];
+      document.getElementById("viewRoot").innerHTML = `
+        <section class="section">
+          <div class="section-header"><h2 class="section-title">Browse &amp; Search Full Songs</h2></div>
+          <div class="chip-row">
+            ${quickQueries.map((q) => `<button class="chip" onclick="document.getElementById('globalSearchInput').value='${escJsAttr(q)}'; runSearch('${escJsAttr(q)}')">${escHtml(q)}</button>`).join("")}
+          </div>
+          <p style="color:var(--text-secondary);font-size:14px;">Search any song, album, or artist in the top bar — every track streams in full length (3–5 min) with instant free download.</p>
+        </section>
+      `;
+    }
+
+    async function runSearch(query) {
+      state.view = "search";
+      setActiveNav("search");
+      searchClearBtn.classList.add("visible");
+      setLoading(`Searching full tracks & albums for "${query}"...`);
+
+      const [songRes, albumRes] = await Promise.all([
+        apiFetch("search", { q: query, limit: 30 }),
+        apiFetch("albums", { q: query, limit: 12 })
+      ]);
+
+      const songs = songRes?.songs || [];
+      const albums = albumRes?.albums || [];
+
+      document.getElementById("viewRoot").innerHTML = `
+        <section class="section">
+          <div class="section-header">
+            <h2 class="section-title">Full Songs for "${escHtml(query)}" (${songs.length})</h2>
+          </div>
+          ${songs.length ? renderTrackRows(songs) : '<p style="color:var(--text-secondary)">No songs found. Try another spelling.</p>'}
+        </section>
+        ${albums.length ? `
+          <section class="section">
+            <div class="section-header"><h2 class="section-title">Albums</h2></div>
+            ${renderAlbumCards(albums)}
+          </section>
+        ` : ""}
+      `;
+    }
+
+    function renderLikedView() {
+      const songs = state.likedSongs;
+      const listId = registerTracks(songs);
+      document.getElementById("viewRoot").innerHTML = `
+        <section class="detail-header">
+          <div class="detail-cover" style="background:linear-gradient(135deg,#4f46e5,#c084fc);display:grid;place-items:center;font-size:64px;">♥</div>
+          <div class="detail-meta">
+            <div class="detail-type">Playlist</div>
+            <h1 class="detail-title">Liked Songs</h1>
+            <div class="detail-sub">${songs.length} saved full-length tracks</div>
+            ${songs.length ? `<div class="hero-actions"><button class="btn-primary" onclick="playTrackList(window._trackStore['${listId}'], 0)">▶ Play All</button></div>` : ""}
+          </div>
+        </section>
+        <section class="section">
+          ${songs.length ? renderTrackRows(songs) : '<p style="color:var(--text-secondary)">Tap the heart icon on any song to save it here.</p>'}
+        </section>
+      `;
+    }
+
+    function openPlaylistView(plId) {
+      const pl = state.playlists.find((p) => p.id === plId);
+      if (!pl) return;
+      state.view = "playlist";
+      closeMobileSidebar();
+      const listId = registerTracks(pl.songs);
+      document.getElementById("viewRoot").innerHTML = `
+        <section class="detail-header">
+          <div class="detail-cover" style="background:linear-gradient(135deg,#4338ca,#1db954);display:grid;place-items:center;font-size:60px;font-weight:900;">${escHtml(pl.name[0]?.toUpperCase() || "P")}</div>
+          <div class="detail-meta">
+            <div class="detail-type">Custom Playlist</div>
+            <h1 class="detail-title">${escHtml(pl.name)}</h1>
+            <div class="detail-sub">${pl.songs.length} full tracks</div>
+            <div class="hero-actions">
+              ${pl.songs.length ? `<button class="btn-primary" onclick="playTrackList(window._trackStore['${listId}'], 0)">▶ Play Playlist</button>` : ""}
+              <button class="btn-secondary" style="color:#fda4af" onclick="deletePlaylist('${pl.id}')">Delete Playlist</button>
+            </div>
+          </div>
+        </section>
+        <section class="section">
+          ${pl.songs.length ? renderTrackRows(pl.songs, pl.id) : '<p style="color:var(--text-secondary)">This playlist is empty. Click "+" on any song row to add tracks.</p>'}
+        </section>
+      `;
+    }
+
+    function openCurrentArtist() {
+      if (!state.currentTrack?.artist) return;
+      const first = state.currentTrack.artist.split(",")[0].trim();
+      if (first) openArtistView(first);
+    }
+
+    // ---------- Queue & Mobile ----------
+    function toggleQueueDrawer() {
+      document.getElementById("queueDrawer").classList.toggle("open");
+      renderQueue();
+    }
+
+    function renderQueue() {
+      const body = document.getElementById("queueBody");
+      if (!state.queue.length) {
+        body.innerHTML = `<div class="loader-box">Queue is empty. Play any song to build your queue.</div>`;
+        return;
+      }
+      body.innerHTML = state.queue.map((t, i) => `
+        <div class="playlist-nav-item ${i === state.currentIndex ? "active" : ""}" onclick="state.currentIndex=${i}; loadAndPlayCurrent();">
+          <img class="track-thumb" src="${escHtml(t.image || fallbackImg(t.title))}" alt="" />
+          <div class="pl-meta">
+            <div class="pl-name" style="${i === state.currentIndex ? "color:var(--accent)" : ""}">${escHtml(t.title)}</div>
+            <div class="pl-sub">${escHtml(t.artist)} • ${formatTime(t.duration)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("open");
+    }
+    function closeMobileSidebar() {
+      document.getElementById("sidebar").classList.remove("open");
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+      else if (e.code === "ArrowRight") { audio.currentTime = Math.min((audio.duration || 0), (audio.currentTime || 0) + 10); }
+      else if (e.code === "ArrowLeft") { audio.currentTime = Math.max(0, (audio.currentTime || 0) - 10); }
+      else if (e.key.toLowerCase() === "m") { toggleMute(); }
+    });
+
+    // Boot
+    renderSidebarLibrary();
+    renderHomeView();
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "vibefy-music",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VibeFy - Ad-free Spotify-style full song streaming and download web app for Netlify",
+  "dependencies": {
+    "crypto-js": "^4.2.0"
+  }
+}
