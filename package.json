@@ -1,9 +1,9 @@
 {
   "name": "cinnamon-fm",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
-  "description": "Cinnamon FM \u2014 Official Studio Music Streaming & Free Download App",
+  "description": "Cinnamon FM \u2014 Instant-Play Official Studio Music Streaming & Free Download App",
   "dependencies": {
     "crypto-js": "^4.2.0"
   }

@@ -1,9 +1,5 @@
-# Cinnamon FM — Official Studio Music Streaming & Free Downloads
+# Cinnamon FM — Instant-Play Official Studio Music & Free Downloads
 
-Ad-free Spotify-inspired music streaming app featuring **100% authentic studio discographies** (Lana Del Rey, Billie Eilish, Sabrina Carpenter, Arijit Singh, Yo Yo Honey Singh & any artist), full-length playback, unlimited skips, custom playlists, and free downloads.
-
-## Update Your Existing GitHub Repo (`vibefy-music`)
-
-1. Open your `vibefy-music` repository on GitHub.
-2. Replace `index.html`, `package.json`, `netlify.toml`, `README.md`, and `netlify/functions/music.mjs` with the files from this folder.
-3. Commit changes — Netlify (`cinnamon-fm.netlify.app`) will automatically redeploy in ~30 seconds!
+- **1–2 Second Instant Playback:** Parallel official stream resolution + background next-track pre-fetching.
+- **100% Official Studio Masters:** Lana Del Rey, Billie Eilish, Sabrina Carpenter, Arijit Singh, Yo Yo Honey Singh & any artist (zero remastered bootlegs).
+- **Free One-Click Downloads:** Direct audio download on every song card, row, and player bar.

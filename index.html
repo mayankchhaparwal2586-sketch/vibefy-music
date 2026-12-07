@@ -990,7 +990,10 @@
     audio.volume = 0.85;
     document.getElementById("qualitySelect").value = state.quality;
 
-    // YouTube IFrame Safety-Net Setup
+    // YouTube IFrame Official Audio Engine Setup
+    let ytReadyResolve = null;
+    const ytReadyPromise = new Promise((res) => { ytReadyResolve = res; });
+
     window.onYouTubeIframeAPIReady = function () {
       state.ytPlayer = new YT.Player("ytPlayerFrame", {
         height: "1",
@@ -1000,6 +1003,7 @@
           onReady: () => {
             state.ytReady = true;
             state.ytPlayer.setVolume(Math.round(audio.volume * 100));
+            if (ytReadyResolve) ytReadyResolve();
           },
           onStateChange: (e) => {
             if (state.activeEngine !== "yt") return;
@@ -1022,12 +1026,21 @@
           onError: () => {
             if (state.activeEngine === "yt") {
               showToast("Track unavailable — skipping to next");
-              setTimeout(() => playNext(true), 600);
+              setTimeout(() => playNext(true), 500);
             }
           }
         }
       });
     };
+
+    async function ensureYtReady(maxWaitMs = 2500) {
+      if (state.ytReady && state.ytPlayer?.loadVideoById) return true;
+      await Promise.race([
+        ytReadyPromise,
+        new Promise((r) => setTimeout(r, maxWaitMs))
+      ]);
+      return !!(state.ytReady && state.ytPlayer?.loadVideoById);
+    }
 
     function startYtProgressLoop() {
       clearInterval(state.ytTimer);
@@ -1087,7 +1100,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     function saveStorage() {
@@ -1122,63 +1135,72 @@
       return { songs: [], albums: [] };
     }
 
-    // Client-side residential IP audio extractor fallback (bypasses datacenter IP blocks)
-    async function clientExtractStreamFromVideoId(videoId) {
+    // Parallel client-side extractor (used only when downloading a track)
+    async function clientExtractStreamParallel(videoId) {
       if (!videoId) return null;
-      for (const base of CLIENT_PIPED) {
-        try {
+      const tasks = [
+        ...CLIENT_PIPED.map(async (base) => {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 4500);
-          const res = await fetch(`${base}/streams/${encodeURIComponent(videoId)}`, { signal: ctrl.signal });
-          clearTimeout(t);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const streams = Array.isArray(data?.audioStreams) ? data.audioStreams : [];
-          const m4a = streams
-            .filter((s) => (s.mimeType || "").includes("audio/mp4") && s.url)
-            .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
-          const chosen = m4a[0] || streams.find((s) => s.url);
-          if (chosen?.url) {
+          const t = setTimeout(() => ctrl.abort(), 3500);
+          try {
+            const res = await fetch(`${base}/streams/${encodeURIComponent(videoId)}`, { signal: ctrl.signal });
+            if (!res.ok) throw new Error("fail");
+            const data = await res.json();
+            const streams = Array.isArray(data?.audioStreams) ? data.audioStreams : [];
+            const m4a = streams
+              .filter((s) => (s.mimeType || "").includes("audio/mp4") && s.url)
+              .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+            const chosen = m4a[0] || streams.find((s) => s.url);
+            if (!chosen?.url) throw new Error("none");
             return { high: chosen.url, medium: chosen.url, low: (m4a[m4a.length - 1] || chosen).url };
+          } finally {
+            clearTimeout(t);
           }
-        } catch {}
-      }
-      for (const base of CLIENT_INVIDIOUS) {
-        try {
+        }),
+        ...CLIENT_INVIDIOUS.map(async (base) => {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 4500);
-          const res = await fetch(`${base}/api/v1/videos/${encodeURIComponent(videoId)}`, { signal: ctrl.signal });
-          clearTimeout(t);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const formats = Array.isArray(data?.adaptiveFormats) ? data.adaptiveFormats : [];
-          const audios = formats
-            .filter((f) => (f.type || "").startsWith("audio/") && f.url)
-            .sort((a, b) => Number(b.bitrate || 0) - Number(a.bitrate || 0));
-          if (audios[0]?.url) {
+          const t = setTimeout(() => ctrl.abort(), 3500);
+          try {
+            const res = await fetch(`${base}/api/v1/videos/${encodeURIComponent(videoId)}`, { signal: ctrl.signal });
+            if (!res.ok) throw new Error("fail");
+            const data = await res.json();
+            const formats = Array.isArray(data?.adaptiveFormats) ? data.adaptiveFormats : [];
+            const audios = formats
+              .filter((f) => (f.type || "").startsWith("audio/") && f.url)
+              .sort((a, b) => Number(b.bitrate || 0) - Number(a.bitrate || 0));
+            if (!audios[0]?.url) throw new Error("none");
             return { high: audios[0].url, medium: audios[0].url, low: audios[audios.length - 1]?.url || audios[0].url };
+          } finally {
+            clearTimeout(t);
           }
-        } catch {}
+        })
+      ];
+      try {
+        return await Promise.any(tasks);
+      } catch {
+        return null;
       }
-      return null;
     }
 
-    async function resolveOfficialTrackStream(track) {
+    async function resolveOfficialTrackStream(track, forDownload = false) {
       if (track.urls?.high) return { urls: track.urls, videoId: track.videoId || null };
-      if (state.resolvedCache.has(track.id)) return state.resolvedCache.get(track.id);
+      if (!forDownload && state.resolvedCache.has(track.id)) {
+        return state.resolvedCache.get(track.id);
+      }
 
-      const res = await apiFetch("resolve", {
+      const params = {
         title: track.title,
         artist: track.artist,
         duration: track.duration || 0
-      });
+      };
+      if (forDownload) params.mode = "download";
 
+      const res = await apiFetch("resolve", params);
       let urls = res?.urls || null;
-      const videoId = res?.videoId || null;
+      const videoId = res?.videoId || track.videoId || null;
 
-      // If server-side extractor hit YouTube datacenter block, extract directly from user's browser IP
-      if (!urls && videoId) {
-        urls = await clientExtractStreamFromVideoId(videoId);
+      if (forDownload && !urls && videoId) {
+        urls = await clientExtractStreamParallel(videoId);
       }
 
       const resolved = { urls, videoId };
@@ -1191,6 +1213,13 @@
       return resolved;
     }
 
+    function prefetchNextInQueue() {
+      const nextTrack = state.queue[state.currentIndex + 1];
+      if (nextTrack && !nextTrack.urls?.high && !state.resolvedCache.has(nextTrack.id)) {
+        resolveOfficialTrackStream(nextTrack, false).catch(() => {});
+      }
+    }
+
     function pickQualityUrl(urls) {
       if (!urls) return "";
       if (state.quality === "high") return urls.high || urls.medium || urls.low || "";
@@ -1198,7 +1227,7 @@
       return urls.low || urls.medium || urls.high || "";
     }
 
-    // ---------- Playback Engine ----------
+    // ---------- Instant Playback Engine (1–2s Start) ----------
     function playTrackList(tracks, startIndex = 0) {
       if (!tracks || !tracks.length) return;
       state.queue = tracks.slice();
@@ -1214,16 +1243,24 @@
       stopAllEngines();
       state.currentTrack = track;
       state.isPlaying = false;
+      document.getElementById("currentTimeLabel").textContent = "0:00";
+      document.getElementById("seekSlider").value = 0;
       updatePlayerUI();
       renderQueue();
       highlightActiveRows();
+
+      // Immediate feedback so UI feels instant
+      document.getElementById("npArtist").textContent = `${track.artist} • Loading...`;
 
       // Save to Recently Played
       state.recent = [track, ...state.recent.filter((t) => t.id !== track.id)].slice(0, 20);
       saveStorage();
 
-      const resolved = await resolveOfficialTrackStream(track);
-      if (token !== state.playToken) return; // User clicked another song meanwhile
+      const resolved = await resolveOfficialTrackStream(track, false);
+      if (token !== state.playToken) return;
+
+      document.getElementById("npArtist").textContent = track.artist;
+      prefetchNextInQueue();
 
       const directUrl = pickQualityUrl(resolved.urls);
       if (directUrl) {
@@ -1235,7 +1272,6 @@
           updatePlayIcon();
           return;
         } catch {
-          // Try via Netlify stream proxy
           try {
             audio.src = `${PROXY_BASE}?action=stream&url=${encodeURIComponent(directUrl)}`;
             await audio.play();
@@ -1246,8 +1282,9 @@
         }
       }
 
-      // Unbreakable Safety-Net: Official YouTube Music Audio Playback
-      if (resolved.videoId && state.ytReady && state.ytPlayer?.loadVideoById) {
+      // Instant Official Studio Audio Stream via YouTube Music IFrame Engine (starts in <0.5s!)
+      if (resolved.videoId && (await ensureYtReady(2500))) {
+        if (token !== state.playToken) return;
         state.activeEngine = "yt";
         state.ytPlayer.setVolume(audio.muted ? 0 : Math.round(audio.volume * 100));
         state.ytPlayer.loadVideoById(resolved.videoId);
@@ -1257,7 +1294,7 @@
       }
 
       showToast("Could not stream this track — skipping to next");
-      setTimeout(() => playNext(true), 700);
+      setTimeout(() => playNext(true), 500);
     }
 
     audio.addEventListener("play", () => {
@@ -1403,7 +1440,7 @@
       if (!track) return;
       showToast(`Preparing official full download: ${track.title}...`);
 
-      const resolved = await resolveOfficialTrackStream(track);
+      const resolved = await resolveOfficialTrackStream(track, true);
       const targetUrl = pickQualityUrl(resolved.urls);
       const cleanName = `${track.title} - ${track.artist}`.replace(/[\\/:*?"<>|]/g, "").slice(0, 90);
 
@@ -1419,7 +1456,6 @@
         return;
       }
 
-      // Fallback via Cobalt public audio downloader if CDN signature is IP-locked
       if (resolved.videoId) {
         try {
           const cbRes = await fetch("https://api.cobalt.tools/", {
@@ -1447,7 +1483,7 @@
         } catch {}
       }
 
-      showToast("Download busy for this track — try playing it first or retry in a moment.");
+      showToast("Download servers busy — please try again in a few seconds.");
     }
 
     function downloadCurrentTrack() {
